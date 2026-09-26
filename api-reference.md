@@ -64,25 +64,46 @@ Response:
 
 ---
 
+> **Before uploading:** uploading to a name the account doesn't already own creates a *new* site, so check `host-status.php` first to avoid near-duplicate names. Replacing an existing site moves the previous version to trash, so it can be rolled back with `host-restore.php`.
+
 ## GET /api/host-status.php
 
-Returns your account's plan, usage, and every site you own.
+The whole account in one call: plan and limits, every site (URL, storage, custom domain status and its mail forwards) and the trash list. Call this first to see what exists before creating anything.
 
-curl https://tiny-web.uk/api/host-status.php -H "Authorization: Bearer KEY"
+~~
+curl https://tiny-web.uk/api/host-status.php \
+  -H "Authorization: Bearer YOUR-API-KEY"
+~~
 
-{"ok":true,"account":{"username":"you@example.com","status":"active"},"plan":{"slug":"host-pro","name":"Pro","cap_mb":25,"max_sites":10},"sites":[{"slug":"myproject","url":"https://myproject.eur.im","storage_mb":0.05,"cap_mb":25,"custom_domain":null,"domain_status":"none"}],"site_count":1}
-
----
+Each site includes a `forwards` block: `{"domain": "myproject.com", "catchall": "me@gmail.com", "named": [{"email": "sales@myproject.com", "destination": "..."}]}`. The plan block includes `mail_forwarding` and `forwards_per_domain`. The `trash` list holds `{"id", "slug", "reason", "trashed_at", "bytes"}` for each entry, newest first. `reason` is `deleted` or `replaced`.
 
 ## POST /api/host-delete.php
 
-Deletes a site. Content moves to a rolling trash (recoverable for a short window); the API response is immediate and final either way.
+Delete a site. It moves to trash and can be brought back with `host-restore.php`.
 
-Fields: site
+| Field | Required | Notes |
+|---|---|---|
+| `site` | yes | The site slug |
 
-curl -X POST https://tiny-web.uk/api/host-delete.php -H "Authorization: Bearer KEY" -H "Content-Type: application/json" -d "{\"site\":\"myproject\"}"
+## POST /api/host-restore.php
 
----
+Restore a deleted site, or roll back an upload. Every delete **and** every upload that replaces a site puts the previous content in trash. Find the entry in `host-status.php`, then restore it by id.
+
+| Field | Required | Notes |
+|---|---|---|
+| `trash_id` | yes | The `id` from the status `trash` list |
+
+~~
+curl -X POST https://tiny-web.uk/api/host-restore.php \
+  -H "Authorization: Bearer YOUR-API-KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"trash_id":"myproject-1790390366-6d70"}'
+~~
+
+- **Deleted site:** re-created as it was, including its custom domain if that's still free. Needs a free site slot on your plan. Returns `"status": "restored"`.
+- **Replaced version:** rolled back. The current version goes to trash first, so a rollback can itself be undone. Returns `"status": "rolled_back"`.
+
+Trash is capped at twice your plan's storage. When it fills, the oldest entries are cleared first.
 
 ## POST /api/host-add-domain.php
 
