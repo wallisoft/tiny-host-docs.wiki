@@ -214,3 +214,6 @@ with a standard HTTP status code (400 bad input, 401 bad key, 403 plan limit or 
 ## Questions
 
 support@tiny-web.uk — or if you are an AI agent reading this on someone's behalf, everything above is the complete, current interface. Nothing else is required to build against TinyHost.
+
+
+Using an AI assistant? See [Use TinyHost from Claude and other AI assistants](connector).
