@@ -52,7 +52,7 @@ Fields (multipart form):
 - site — slug or full domain, same rules as host-reserve.php
 - zip — a .zip file containing your site
 
-Allowed file types: html, htm, css, js, and common image formats (jpg, png, gif, webp, svg). No server-side code is ever accepted — TinyHost serves static content only.
+Allowed file types: html, htm, css, js, json, txt (robots.txt, llms.txt and the like), ico, and common image formats (jpg, png, gif, webp, svg). Files are checked by their content, not just their name. No server-side code is ever accepted — TinyHost serves static content only.
 
 Example:
 
@@ -76,6 +76,38 @@ curl https://tiny-web.uk/api/host-status.php \
 ~~
 
 Each site includes a `forwards` block: `{"domain": "myproject.com", "catchall": "me@gmail.com", "named": [{"email": "sales@myproject.com", "destination": "..."}]}`. The plan block includes `mail_forwarding` and `forwards_per_domain`. The `trash` list holds `{"id", "slug", "reason", "trashed_at", "bytes"}` for each entry, newest first. `reason` is `deleted` or `replaced`.
+
+## GET /api/host-files.php
+
+List every file in one of your sites, with sizes and last-changed times.
+
+Fields (query string, form or JSON):
+- site — the site's slug or its custom domain
+
+Example:
+
+curl "https://tiny-web.uk/api/host-files.php?site=myproject" -H "Authorization: Bearer KEY"
+
+Response:
+
+{"ok":true,"site":"myproject","url":"https://myproject.eur.im","count":2,"bytes":5310,"files":[{"path":"index.html","bytes":4210,"modified":"2026-10-08 09:12:44"},{"path":"img/logo.png","bytes":1100,"modified":"2026-10-08 09:12:44"}]}
+
+---
+
+## GET /api/host-download.php
+
+Download one of your sites as a zip: the mirror image of host-upload.php. Because an upload replaces the whole site, this is how to change one file safely: download, edit, upload. It also means your site is never locked in.
+
+Fields (query string, form or JSON):
+- site — the site's slug or its custom domain
+
+Example:
+
+curl -o myproject.zip "https://tiny-web.uk/api/host-download.php?site=myproject" -H "Authorization: Bearer KEY"
+
+Response: the zip file itself (Content-Type: application/zip). Errors come back as JSON in the usual format.
+
+---
 
 ## POST /api/host-delete.php
 
